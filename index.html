@@ -309,7 +309,7 @@ function showLogin() {
     '<div class="card"><label class="f">รหัสพนักงาน</label><input id="empId" autocomplete="username" placeholder="กรอกรหัสพนักงาน">' +
     '<label class="f">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="ตัวเลข 4–6 หลัก">' +
     '<button class="btn" id="btnLogin" style="margin-top:20px">เข้าสู่ระบบ</button>' +
-    '<p class="mut" style="text-align:center;margin:14px 0 0">ลืม PIN ติดต่อฝ่ายทรัพยากรบุคคล</p></div>' +
+    '<button class="btn line" id="btnReg" style="margin-top:12px">สมัครใช้งาน / ลืม PIN</button></div>' +
     '<div style="padding:0 18px">' + installBtn() + '</div></div>';
   var go = function () {
     call('login', { empId: $('empId').value, pin: $('pin').value }, function (r) {
@@ -319,7 +319,40 @@ function showLogin() {
     });
   };
   $('btnLogin').onclick = go;
+  $('btnReg').onclick = function () { showRegister($('empId').value); };
   $('pin').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+}
+
+/* ---------- สมัครใช้งาน / ลืม PIN ---------- */
+function showRegister(empId) {
+  $('nav').style.display = 'none';
+  $('screen').innerHTML = '<div class="login"><div class="hero">' + cityArt() + '<img class="logo" src="' + LOGO + '" alt="Depth First"><div class="co">บริษัท เด็พธเฟิร์สท จำกัด</div>' +
+    '<h1>สมัครใช้งาน / ตั้ง PIN ใหม่</h1><p>ระบบจะส่งรหัสยืนยันไปที่อีเมลบริษัทของคุณ</p></div>' +
+    '<div class="card"><label class="f">รหัสพนักงาน</label><input id="rId" autocomplete="username" placeholder="กรอกรหัสพนักงาน" value="' + esc(empId || '') + '">' +
+    '<button class="btn" id="btnCode" style="margin-top:16px">ส่งรหัสยืนยันทางอีเมล</button>' +
+    '<div id="step2" style="display:none"><div class="sum" id="sentTo"></div>' +
+    '<label class="f">รหัสยืนยัน 6 หลักจากอีเมล</label><input id="rCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code">' +
+    '<div class="grid2" style="margin-top:2px"><div><label class="f">PIN ใหม่ (4–6 หลัก)</label><input id="rPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>' +
+    '<div><label class="f">ยืนยัน PIN</label><input id="rPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div></div>' +
+    '<button class="btn" id="btnSet" style="margin-top:18px">ตั้ง PIN และเข้าสู่ระบบ</button></div>' +
+    '<button class="btn line" id="btnBack" style="margin-top:12px">กลับไปหน้าเข้าสู่ระบบ</button>' +
+    '<p class="mut" style="text-align:center;margin:14px 0 0">ไม่มีอีเมลในระบบ หรือไม่ได้รับรหัส ติดต่อฝ่ายทรัพยากรบุคคล</p></div></div>';
+  $('btnBack').onclick = showLogin;
+  $('btnCode').onclick = function () {
+    call('requestCode', { empId: $('rId').value }, function (r) {
+      $('step2').style.display = 'block'; $('btnCode').textContent = 'ส่งรหัสอีกครั้ง'; $('btnCode').className = 'btn line';
+      $('sentTo').textContent = 'ส่งรหัสยืนยันไปที่ ' + r.email + ' แล้ว (ใช้ได้ 10 นาที หากไม่เห็นให้ดูในกล่องสแปม)';
+      $('rCode').focus();
+    });
+  };
+  $('btnSet').onclick = function () {
+    if ($('rPin').value !== $('rPin2').value) return toast('PIN ทั้งสองช่องไม่ตรงกัน', true);
+    call('setPinByCode', { empId: $('rId').value, code: $('rCode').value, newPin: $('rPin').value }, function (r) {
+      token = r.token;
+      try { store.setItem('lvToken', token); } catch (e) {}
+      show(r, 'ตั้ง PIN เรียบร้อย ส่งอีเมลยืนยันให้คุณแล้ว');
+    });
+  };
 }
 
 /** หน้าเปิดแอประหว่างรอข้อมูล หรือเมื่อเชื่อมต่อไม่ได้ */
